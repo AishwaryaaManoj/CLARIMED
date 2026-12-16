@@ -16,7 +16,7 @@ h2{font-size:18px;margin:0 0 4px}.muted{color:var(--muted);font-size:13px;margin
 button,.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--g);color:white;font-weight:700;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#eaf3ed;color:var(--g)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 select,input{border:1px solid var(--line);border-radius:9px;padding:10px;background:white;color:var(--ink)}label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin:13px 0 5px}
-pre,.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faf8;border:1px solid var(--line);border-radius:11px;padding:13px;font:14px/1.55 system-ui;min-height:50px}
+pre,.output,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faf8;border:1px solid var(--line);border-radius:11px;padding:13px;font:14px/1.55 system-ui;min-height:50px;width:100%;resize:vertical}
 .notice{background:#fff6e5;border:1px solid #f0dfb8;color:#715a2c;padding:12px;border-radius:11px;font-size:12px;margin-top:14px}
 .chat{height:240px;overflow:auto;background:#f9fbf9;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
 .bubble{padding:9px 12px;border-radius:12px;max-width:88%;font-size:13px;white-space:pre-wrap}.bot{background:#eaf3ed;align-self:flex-start}.user{background:var(--g);color:white;align-self:flex-end}
@@ -33,18 +33,19 @@ pre,.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faf8;borde
 <div class="grid">
 <section>
 <article class="card">
-<h2>1. Upload a typed prescription</h2><p class="muted">Use a clear JPG, PNG or WebP image of printed text. Handwriting is not supported in this prototype.</p>
-<div class="drop"><div style="font-size:28px">⇧</div><p><input id="file" type="file" accept="image/png,image/jpeg,image/webp"></p><button id="scan">Extract prescription text</button></div>
-<label for="language">Preferred language</label><select id="language"><option>English</option><option>Kannada</option><option>Tamil</option><option>Telugu</option><option>Hindi</option></select>
+<h2>1. Upload a prescription</h2><p class="muted">Upload a clear JPG, PNG or WebP photograph of a handwritten or printed prescription.</p>
+<div class="drop"><div style="font-size:28px">⇧</div><p><input id="file" type="file" accept="image/png,image/jpeg,image/webp"></p><button id="scan">Extract prescription text</button><img id="preview" alt="Uploaded prescription preview" style="display:none;max-width:100%;max-height:220px;margin:12px auto 0;border-radius:10px;border:1px solid var(--line)"></div>
+<label for="language">Preferred language</label><select id="language"><option value="English" selected>English</option><option value="Hindi">Hindi</option><option value="Kannada">Kannada</option><option value="Tamil">Tamil</option><option value="Telugu">Telugu</option><option value="Malayalam">Malayalam</option><option value="Bengali">Bengali</option><option value="Marathi">Marathi</option></select>
 <div class="status" id="scanStatus">Backend status: checking…</div>
 </article>
 <article class="card">
-<h2>2. Review extracted text</h2><p class="muted">Compare this carefully with the original prescription.</p>
-<pre id="raw">Your extracted text will appear here.</pre>
-<button id="explain" class="secondary" disabled>Generate simple explanation</button>
+<h2>2. Review extracted text</h2><p class="muted">Compare this carefully with the original prescription and edit any [UNCERTAIN] text before explaining.</p>
+<textarea id="raw" rows="6" placeholder="Your extracted text will appear here."></textarea>
+<div id="translatedBox" style="display:none;margin-top:12px"><label for="translatedText">Translated prescription summary</label><div class="output" id="translatedText"></div></div>
+<button id="explain" class="secondary" style="margin-top:12px" disabled>Generate simple explanation</button>
 <h2 style="margin-top:18px">Simple explanation</h2><div class="output" id="explanation">Your explanation will appear here.</div>
 <div class="row"><button id="speak" class="secondary">▶ Read explanation aloud</button><button id="stop" class="secondary">Stop</button></div>
-<div class="notice">CLARIMED is an information-accessibility prototype, not a medical device or substitute for a doctor/pharmacist. It does not validate prescriptions or recommend doses.</div>
+<div class="notice">CLARIMED is an information-accessibility prototype, not a clinically validated medical device or substitute for a doctor or pharmacist. Always verify unclear prescription details with a doctor or pharmacist.</div>
 </article>
 </section>
 <aside>
@@ -54,54 +55,263 @@ pre,.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faf8;borde
 <div class="chatrow"><input id="question" placeholder="Ask about the wording…"><button id="send">Send</button></div>
 <div class="voice" style="margin-top:14px"><button class="mic" id="mic" title="Speak">🎙</button><div><b>Speak your question</b><div class="status" id="voiceStatus">Press the microphone and allow access.</div></div></div>
 </article>
-<article class="card"><h2>How it works</h2><p class="muted">A connected workflow for accessibility.</p>
-<p>① Printed prescription → ② OCR extraction → ③ AI simplification → ④ Translation → ⑤ Voice conversation.</p>
-<p class="muted">This starter uses OCR on the backend and Gemini for explanation and Q&A. Browser speech features provide the first voice interface.</p>
+<article class="card"><h2>How it works</h2><p class="muted">Five steps from prescription to conversation.</p>
+<ol style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+<li><b>Upload prescription</b> – Upload a photograph of a handwritten or printed prescription.</li>
+<li><b>AI-powered prescription reading</b> – Gemini Vision and OCR extract medicine names and prescription details.</li>
+<li><b>Review extracted information</b> – Compare, edit and verify uncertain text against the original prescription.</li>
+<li><b>Understand in your language</b> – Get simplified explanations and translated prescription information in your preferred language.</li>
+<li><b>Voice and text conversation</b> – Ask questions and listen to AI responses.</li>
+</ol>
 </article>
 </aside>
 </div>
 </main>
 <script>
 const API='http://127.0.0.1:8000';
-let extracted='',lastExplanation='';
 const $=id=>document.getElementById(id);
-async function check(){try{await fetch(API+'/api/health');$('scanStatus').textContent='Backend connected ✓'}catch{$('scanStatus').textContent='Backend not connected. Start the FastAPI server using the README.'}}
+const LANG_CODES={English:'en-IN',Hindi:'hi-IN',Kannada:'kn-IN',Tamil:'ta-IN',Telugu:'te-IN',Malayalam:'ml-IN',Bengali:'bn-IN',Marathi:'mr-IN'};
+let extracted='',lastExplanation='',selectedLanguage=$('language').value||'English',chatHistory=[],sarvamTtsConfigured=null;
+function getErrorMessage(d,fallback){if(!d)return fallback;if(typeof d.detail==='string')return d.detail;if(d.detail&&typeof d.detail.message==='string')return d.detail.message;return fallback}
+async function checkTtsStatus(){
+ try{
+  const r=await fetch(API+'/api/tts/status');
+  if(!r.ok)return;
+  const d=await r.json();
+  sarvamTtsConfigured=Boolean(d&&d.configured);
+  if(SARVAM_TTS_LANGS.has(selectedLanguage)){
+   $('voiceStatus').textContent=sarvamTtsConfigured?'Sarvam AI TTS ready for '+selectedLanguage+'.':'Sarvam AI TTS is not configured. Add SARVAM_API_KEY to backend/.env.';
+  }else if(sarvamTtsConfigured&&$('voiceStatus').textContent.includes('Sarvam AI TTS is not configured')){
+   $('voiceStatus').textContent='Press the microphone and allow access.';
+  }
+ }catch{}
+}
+$('language').onchange=()=>{
+ selectedLanguage=$('language').value||'English';
+ if(rec)rec.lang=LANG_CODES[selectedLanguage]||'en-IN';
+ if(SARVAM_TTS_LANGS.has(selectedLanguage))checkTtsStatus();
+};
+$('file').onchange=()=>{const f=$('file').files[0];if(!f){$('preview').style.display='none';$('preview').src='';return}const url=URL.createObjectURL(f);$('preview').src=url;$('preview').style.display='block'};
+async function check(){try{await fetch(API+'/api/health');$('scanStatus').textContent='Backend connected ✓';await checkTtsStatus()}catch{$('scanStatus').textContent='Backend not connected. Start the FastAPI server using the README.'}}
 check();
 $('scan').onclick=async()=>{
  const f=$('file').files[0];if(!f){alert('Choose a prescription image first.');return}
- $('scan').disabled=true;$('scanStatus').textContent='Extracting printed text…';
- try{const fd=new FormData();fd.append('file',f);fd.append('language',$('language').value);
- const r=await fetch(API+'/api/scan',{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw Error(d.detail||'OCR failed');
- extracted=d.extracted_text||'';$('raw').textContent=extracted||d.message;$('explain').disabled=!extracted;$('scanStatus').textContent=d.message||'OCR completed.'}
+ $('scan').disabled=true;$('scanStatus').textContent='Reading prescription…';
+ try{const fd=new FormData();fd.append('file',f);fd.append('language',selectedLanguage);
+ const r=await fetch(API+'/api/scan',{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw Error(getErrorMessage(d,'OCR failed'));
+ extracted=(d.extracted_text||'').trim();$('raw').value=extracted;$('explain').disabled=!extracted;
+ const tr=(d.translated_text||'').trim();
+ if(tr){$('translatedText').textContent=tr;$('translatedBox').style.display='block'}else{$('translatedText').textContent='';$('translatedBox').style.display='none'}
+ $('scanStatus').textContent=d.message||'OCR completed.'}
  catch(e){$('scanStatus').textContent=e.message;alert(e.message)}finally{$('scan').disabled=false}
 };
+$('raw').addEventListener('input',()=>{extracted=$('raw').value.trim();$('explain').disabled=!extracted});
 $('explain').onclick=async()=>{
- if(!extracted)return;$('explain').disabled=true;$('explanation').textContent='Generating explanation…';
- try{const r=await fetch(API+'/api/explain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({extracted_text:extracted,language:$('language').value,style:'Simple'})});const d=await r.json();if(!r.ok)throw Error(d.detail||'Could not explain');lastExplanation=d.explanation;$('explanation').textContent=lastExplanation}
- catch(e){$('explanation').textContent=e.message}finally{$('explain').disabled=false}
+ extracted=$('raw').value.trim();if(!extracted){$('explain').disabled=true;return}
+ $('explain').disabled=true;$('explanation').textContent='Generating explanation…';
+ try{const r=await fetch(API+'/api/explain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({extracted_text:extracted,language:selectedLanguage,style:'Simple'})});
+ const d=await r.json();if(!r.ok)throw Error(getErrorMessage(d,'Could not generate explanation.'));
+ const text=(d.explanation||'').trim();if(!text)throw Error('Explanation response was empty.');
+ lastExplanation=text;$('explanation').textContent=lastExplanation}
+ catch(e){$('explanation').textContent=e.message||'Could not generate explanation.'}finally{$('explain').disabled=!$('raw').value.trim()}
 };
-function addBubble(t,who){const b=document.createElement('div');b.className='bubble '+who;b.textContent=t;$('chat').append(b);$('chat').scrollTop=$('chat').scrollHeight}
-async function ask(q){if(!q.trim())return;addBubble(q,'user');$('question').value='';
- try{const r=await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,prescription_text:extracted,language:$('language').value})});const d=await r.json();if(!r.ok)throw Error(d.detail||'Assistant unavailable');addBubble(d.answer,'bot');speakText(d.answer)}
- catch(e){addBubble(e.message,'bot')}}
+function addBubble(t,who){const b=document.createElement('div');b.className='bubble '+who;b.textContent=t;$('chat').append(b);$('chat').scrollTop=$('chat').scrollHeight;return b}
+let isAsking=false,isListening=false,finalTranscript='',voiceSubmitted=false,voiceCancelled=false,currentUtterance=null,availableVoices=[];
+function loadVoices(){if('speechSynthesis'in window)availableVoices=speechSynthesis.getVoices()||[]}
+loadVoices();
+if('speechSynthesis'in window&&'onvoiceschanged'in speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(langCode){
+ loadVoices();
+ if(!availableVoices.length)return null;
+ const lower=langCode.toLowerCase(),prefix=lower.split('-')[0];
+ return availableVoices.find(v=>v.lang&&v.lang.toLowerCase()===lower)||availableVoices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix+'-'))||availableVoices.find(v=>v.lang&&v.lang.toLowerCase()===prefix)||null;
+}
+function setBusy(){$('send').disabled=isAsking;$('mic').disabled=isAsking||isListening}
+async function ask(q){
+ const cleanQ=(q||'').trim();
+ if(!cleanQ||isAsking)return;
+ isAsking=true;setBusy();
+ addBubble(cleanQ,'user');$('question').value='';
+ const loading=addBubble('Thinking…','bot');
+ try{
+  const r=await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:cleanQ,prescription_text:$('raw').value.trim(),language:selectedLanguage,history:chatHistory.slice(-8)})});
+  const d=await r.json();
+  if(!r.ok)throw Error(getErrorMessage(d,'Assistant unavailable'));
+  const answer=(d.answer||'').trim();
+  if(!answer)throw Error('Assistant returned an empty response.');
+  loading.textContent=answer;
+  chatHistory.push({role:'user',text:cleanQ},{role:'bot',text:answer});
+  speakText(answer);
+ }catch(e){loading.textContent=e.message||'Assistant unavailable'}
+ finally{isAsking=false;setBusy()}
+}
 $('send').onclick=()=>ask($('question').value);$('question').addEventListener('keydown',e=>{if(e.key==='Enter')ask($('question').value)});
-function speakText(t){if(!('speechSynthesis'in window)){ $('voiceStatus').textContent='Speech output is not supported in this browser.';return}
- speechSynthesis.cancel();
-
-const cleanText = t
-    .replace(/#{1,6}\s*/g, '')
-    .replace(/\*\*\*|___/g, '')
-    .replace(/\*\*|__/g, '')
-    .replace(/[*_`~]/g, '')
-    .replace(/^\s*[-*+]\s/gm, '')
-    .replace(/^\s*\d+\.\s/gm, '');
-
-const u = new SpeechSynthesisUtterance(cleanText);const langMap={English:'en-IN',Kannada:'kn-IN',Tamil:'ta-IN',Telugu:'te-IN',Hindi:'hi-IN'};u.lang=langMap[$('language').value];speechSynthesis.speak(u)}
+function stopSpeech(){
+ ttsSessionId++;
+ if(ttsAbortController){ttsAbortController.abort();ttsAbortController=null}
+ if('speechSynthesis'in window)speechSynthesis.cancel();
+ currentUtterance=null;
+ if(currentAudio){currentAudio.pause();currentAudio.src='';currentAudio=null}
+ if(currentAudioUrl){URL.revokeObjectURL(currentAudioUrl);currentAudioUrl=null}
+}
+const SARVAM_TTS_LANGS=new Set(['Kannada','Tamil','Telugu','Malayalam','Bengali','Marathi']);
+let currentAudio=null,currentAudioUrl=null,ttsSessionId=0,ttsAbortController=null;
+function chunkSpeechText(text,maxLen=2200){
+ if(text.length<=maxLen)return[text];
+ const parts=text.split(/(?<=[.!?।॥\n])\s+/);
+ const chunks=[];let cur='';
+ for(const p of parts){
+  if(!p)continue;
+  if((cur.length+(cur?1:0)+p.length)<=maxLen){
+   cur=(cur?cur+' ':'')+p;
+  }else{
+   if(cur)chunks.push(cur);
+   if(p.length<=maxLen){cur=p}
+   else{
+    let rest=p;
+    while(rest.length>maxLen){
+     let cut=rest.lastIndexOf(' ',maxLen);
+     if(cut<maxLen*0.5)cut=maxLen;
+     chunks.push(rest.slice(0,cut).trim());
+     rest=rest.slice(cut).trim();
+    }
+    cur=rest;
+   }
+  }
+ }
+ if(cur)chunks.push(cur);
+ return chunks;
+}
+function playAudioBlob(blob,sessionId){
+ return new Promise((resolve,reject)=>{
+  if(sessionId!==ttsSessionId){resolve();return}
+  const url=URL.createObjectURL(blob);
+  const audio=new Audio(url);
+  currentAudio=audio;
+  currentAudioUrl=url;
+  const cleanup=()=>{
+   if(currentAudio===audio){currentAudio=null}
+   if(currentAudioUrl===url){URL.revokeObjectURL(url);currentAudioUrl=null}
+   else{URL.revokeObjectURL(url)}
+  };
+  audio.onplay=()=>{if(sessionId===ttsSessionId)$('voiceStatus').textContent='Speaking…'};
+  audio.onended=()=>{cleanup();resolve()};
+  audio.onerror=()=>{cleanup();reject(new Error('Audio playback failed.'))};
+  const p=audio.play();
+  if(p&&typeof p.catch==='function'){p.catch(err=>{cleanup();reject(err)})}
+ });
+}
+async function speakWithSarvam(cleanText,langName,targetLang,sessionId){
+ const chunks=chunkSpeechText(cleanText,2200);
+ try{
+  for(let i=0;i<chunks.length;i++){
+   if(sessionId!==ttsSessionId)return;
+   $('voiceStatus').textContent=chunks.length>1?`Generating ${langName} audio (${i+1}/${chunks.length})…`:`Generating ${langName} audio…`;
+   ttsAbortController=new AbortController();
+   const r=await fetch(API+'/api/tts',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text:chunks[i],language_code:targetLang}),
+    signal:ttsAbortController.signal
+   });
+   if(!r.ok){
+    let d=null;try{d=await r.json()}catch{}
+    throw new Error(getErrorMessage(d,'Audio generation failed.'));
+   }
+   const blob=await r.blob();
+   ttsAbortController=null;
+   if(sessionId!==ttsSessionId)return;
+   await playAudioBlob(blob,sessionId);
+  }
+  if(sessionId===ttsSessionId)$('voiceStatus').textContent='Finished speaking.';
+ }catch(e){
+  ttsAbortController=null;
+  if(e&&e.name==='AbortError')return;
+  if(sessionId===ttsSessionId)$('voiceStatus').textContent=e.message||'Audio generation failed.';
+ }
+}
+function speakText(t){
+ stopSpeech();
+ const sessionId=ttsSessionId;
+ const cleanText=(t||'')
+  .replace(/#{1,6}\s*/g,'')
+  .replace(/\*\*\*|___/g,'')
+  .replace(/\*\*|__/g,'')
+  .replace(/[*_`~]/g,'')
+  .replace(/^\s*[-*+]\s/gm,'')
+  .replace(/^\s*\d+\.\s/gm,'')
+  .trim();
+ if(!cleanText)return;
+ const targetLang=LANG_CODES[selectedLanguage]||'en-IN';
+ if(SARVAM_TTS_LANGS.has(selectedLanguage)){
+  speakWithSarvam(cleanText,selectedLanguage,targetLang,sessionId);
+  return;
+ }
+ if(!('speechSynthesis'in window)){
+  speakWithSarvam(cleanText,selectedLanguage,targetLang,sessionId);
+  return;
+ }
+ const voice=pickVoice(targetLang);
+ if(!voice&&availableVoices.length){
+  speakWithSarvam(cleanText,selectedLanguage,targetLang,sessionId);
+  return;
+ }
+ const u=new SpeechSynthesisUtterance(cleanText);
+ if(voice){u.voice=voice;u.lang=voice.lang}else{u.lang=targetLang}
+ currentUtterance=u;
+ u.onstart=()=>{if(sessionId===ttsSessionId)$('voiceStatus').textContent='Speaking…'};
+ u.onend=()=>{if(currentUtterance===u)currentUtterance=null;if(sessionId===ttsSessionId)$('voiceStatus').textContent='Finished speaking.'};
+ u.onerror=()=>{if(currentUtterance===u)currentUtterance=null;if(sessionId===ttsSessionId)$('voiceStatus').textContent='Browser speech playback failed.'};
+ speechSynthesis.speak(u);
+}
 $('speak').onclick=()=>{if(lastExplanation)speakText(lastExplanation);else $('voiceStatus').textContent='Generate an explanation first.'};
-$('stop').onclick=()=>speechSynthesis.cancel();
+$('stop').onclick=()=>{
+ stopSpeech();
+ $('voiceStatus').textContent='Playback stopped.';
+ if(isListening&&rec){voiceCancelled=true;rec.abort();$('voiceStatus').textContent='Voice input cancelled.'}
+};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-if(SR){rec=new SR();rec.interimResults=false;rec.onstart=()=>{$('mic').classList.add('listening');$('voiceStatus').textContent='Listening…'};rec.onend=()=>{$('mic').classList.remove('listening')};rec.onerror=e=>{$('voiceStatus').textContent='Voice input error: '+e.error};rec.onresult=e=>{const q=e.results[0][0].transcript;$('voiceStatus').textContent='Heard: '+q;ask(q)}}
-else $('voiceStatus').textContent='Speech recognition is not available in this browser. You can still type questions and hear answers.';
-$('mic').onclick=()=>{if(!rec){alert('Try Chrome for browser speech recognition, or type your question.');return}const langMap={English:'en-IN',Kannada:'kn-IN',Tamil:'ta-IN',Telugu:'te-IN',Hindi:'hi-IN'};rec.lang=langMap[$('language').value];rec.start()};
+if(SR){
+ rec=new SR();
+ rec.continuous=false;
+ rec.interimResults=false;
+ rec.maxAlternatives=1;
+ rec.onstart=()=>{
+  isListening=true;finalTranscript='';voiceSubmitted=false;voiceCancelled=false;
+  $('mic').classList.add('listening');setBusy();
+  $('voiceStatus').textContent='Listening ('+selectedLanguage+')…';
+ };
+ rec.onresult=e=>{
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   if(e.results[i].isFinal){
+    const part=e.results[i][0].transcript.trim();
+    if(part)finalTranscript=(finalTranscript?finalTranscript+' ':'')+part;
+   }
+  }
+  if(finalTranscript)$('voiceStatus').textContent='Heard: '+finalTranscript;
+ };
+ rec.onerror=e=>{
+  isListening=false;$('mic').classList.remove('listening');setBusy();
+  if(e.error==='aborted'){voiceCancelled=true;$('voiceStatus').textContent='Voice input cancelled.'}
+  else if(e.error==='no-speech'){$('voiceStatus').textContent='No speech detected. Try again.'}
+  else{$('voiceStatus').textContent='Voice input error: '+e.error}
+ };
+ rec.onend=()=>{
+  isListening=false;$('mic').classList.remove('listening');setBusy();
+  if(voiceCancelled||voiceSubmitted)return;
+  const text=finalTranscript.trim();
+  if(!text){$('voiceStatus').textContent='No speech detected. Try again.';return}
+  voiceSubmitted=true;
+  $('voiceStatus').textContent='Heard: '+text;
+  ask(text);
+ };
+}else $('voiceStatus').textContent='Speech recognition is not available in this browser. You can still type questions and hear answers.';
+$('mic').onclick=()=>{
+ if(!rec){alert('Try Chrome for browser speech recognition, or type your question.');return}
+ if(isListening||isAsking)return;
+ stopSpeech();
+ rec.lang=LANG_CODES[selectedLanguage]||'en-IN';
+ try{rec.start()}catch(err){isListening=false;$('mic').classList.remove('listening');setBusy();$('voiceStatus').textContent='Could not start microphone: '+err.message}
+};
 </script>
 </body></html>
