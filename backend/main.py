@@ -38,10 +38,22 @@ if os.getenv("TESSERACT_CMD"):
 
 app = FastAPI(title="CLARIMED API", version="0.1.0")
 
+extra_origins = [
+    o.strip().rstrip("/")
+    for o in os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500",
-                   "http://127.0.0.1:8000", "http://localhost:8000"],
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        *extra_origins,
+    ],
+    allow_origin_regex=r"^https://[a-z0-9-]+(--[a-z0-9-]+)?\.netlify\.app$",
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
