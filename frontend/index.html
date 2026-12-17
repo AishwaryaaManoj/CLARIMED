@@ -68,7 +68,7 @@ pre,.output,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8f
 </div>
 </main>
 <script>
-const API='http://127.0.0.1:8000';
+const API='https://clarimed-backend.onrender.com';
 const $=id=>document.getElementById(id);
 const LANG_CODES={English:'en-IN',Hindi:'hi-IN',Kannada:'kn-IN',Tamil:'ta-IN',Telugu:'te-IN',Malayalam:'ml-IN',Bengali:'bn-IN',Marathi:'mr-IN'};
 let extracted='',lastExplanation='',selectedLanguage=$('language').value||'English',chatHistory=[],sarvamTtsConfigured=null;
@@ -92,7 +92,7 @@ $('language').onchange=()=>{
  if(SARVAM_TTS_LANGS.has(selectedLanguage))checkTtsStatus();
 };
 $('file').onchange=()=>{const f=$('file').files[0];if(!f){$('preview').style.display='none';$('preview').src='';return}const url=URL.createObjectURL(f);$('preview').src=url;$('preview').style.display='block'};
-async function check(){try{await fetch(API+'/api/health');$('scanStatus').textContent='Backend connected ✓';await checkTtsStatus()}catch{$('scanStatus').textContent='Backend not connected. Start the FastAPI server using the README.'}}
+async function check(){try{await fetch(API+'/api/health');$('scanStatus').textContent='Backend connected ✓';await checkTtsStatus()}catch{$('scanStatus').textContent='Backend unavailable. If this persists, check the Render service status.'}}
 check();
 $('scan').onclick=async()=>{
  const f=$('file').files[0];if(!f){alert('Choose a prescription image first.');return}
